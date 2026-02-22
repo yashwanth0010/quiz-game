@@ -1,29 +1,33 @@
 import offlineQuestions from '@/assets/questions.json'
 
-const randomArray = (arr) => arr.toSorted(() => 0.5 - Math.random())
+const randomArray = (arr) => [...arr].sort(() => 0.5 - Math.random())
 
 export default async function getQuestions (topics, qNumber) {
 	const randomTopics = randomArray(topics)
 	const messyTopics = []
-	for (let i = 0; i < qNumber; i++) messyTopics.push(randomTopics[i % topics.length])
+	for (let i = 0; i < qNumber; i++) {
+		messyTopics.push(randomTopics[i % topics.length])
+	}
 
 	function getOfflineQuestions () {
 		const questionsPerTopic = {}
-		messyTopics.forEach(topic => {
+		messyTopics.forEach((topic) => {
 			questionsPerTopic[topic] = (questionsPerTopic[topic] || 0) + 1
 		})
 
 		const questions = []
-		Object.keys(questionsPerTopic).forEach(topic => {
-			randomArray(offlineQuestions[topic]).slice(0, questionsPerTopic[topic]).forEach(question => {
-				questions.push({
-					...question,
-					topic,
-					answers: randomArray(question.answers),
-					userAnswer: undefined,
-					ia: false
+		Object.keys(questionsPerTopic).forEach((topic) => {
+			randomArray(offlineQuestions[topic])
+				.slice(0, questionsPerTopic[topic])
+				.forEach((question) => {
+					questions.push({
+						...question,
+						topic,
+						answers: randomArray(question.answers),
+						userAnswer: undefined,
+						ia: false
+					})
 				})
-			})
 		})
 
 		return questions
@@ -47,23 +51,26 @@ export default async function getQuestions (topics, qNumber) {
 			'Content-Type': 'application/json'
 		},
 		body: JSON.stringify({ topics: messyTopics.slice(0, 3) })
-	}).then(res => res.json())
-		.then(data => {
+	})
+		.then((res) => res.json())
+		.then((data) => {
 			if (data.statusCode >= 400) {
 				const error = new Error(data.message)
 				error.statusCode = data.status
 				throw error
 			} else return data
 		})
-		.catch(err => {
+		.catch((err) => {
 			console.log(err)
 			throw err
 		})
 
 	return iaQuestions
-		.then(iaQuestions => randomArray([
-			...iaQuestions,
-			...getOfflineQuestions().slice(iaQuestions.length)
-		]))
+		.then((iaQuestions) =>
+			randomArray([
+				...iaQuestions,
+				...getOfflineQuestions().slice(iaQuestions.length)
+			])
+		)
 		.catch(() => randomArray(getOfflineQuestions()))
 }
